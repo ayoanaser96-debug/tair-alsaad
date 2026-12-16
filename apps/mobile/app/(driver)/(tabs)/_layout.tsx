@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Tabs } from 'expo-router';
 
-import Ionicons from '@expo/vector-icons/Ionicons';
-
+import { DriverTabBar } from '@/components/navigation/DriverTabBar';
 import { useDriverForegroundLocationPing } from '@/hooks/useDriverForegroundLocationPing';
 import { useActiveShipmentDriver, useDriverMe } from '@/queries/driver';
 
@@ -26,41 +25,15 @@ export default function DriverTabsLayout() {
     <Fragment>
       <DriverLocationLoop />
       <Tabs
+        tabBar={(props) => <DriverTabBar {...props} />}
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: '#2F4A5C',
-          tabBarInactiveTintColor: '#5C544A',
-          tabBarStyle: { backgroundColor: '#FFFFFF', borderTopColor: '#E8E1D5' },
         }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: t('navigation.requests'),
-            tabBarIcon: ({ color, size }) => <Ionicons name="navigate-outline" color={color} size={size} />,
-          }}
-        />
-        <Tabs.Screen
-          name="active"
-          options={{
-            title: t('navigation.active'),
-            tabBarIcon: ({ color, size }) => <Ionicons name="car-outline" color={color} size={size} />,
-          }}
-        />
-        <Tabs.Screen
-          name="earnings"
-          options={{
-            title: t('navigation.earnings'),
-            tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" color={color} size={size} />,
-          }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: t('navigation.profile'),
-            tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color} size={size} />,
-          }}
-        />
+        <Tabs.Screen name="index" options={{ title: t('navigation.requests') }} />
+        <Tabs.Screen name="active" options={{ title: t('navigation.active') }} />
+        <Tabs.Screen name="earnings" options={{ title: t('navigation.earnings') }} />
+        <Tabs.Screen name="profile" options={{ title: t('navigation.profile') }} />
       </Tabs>
     </Fragment>
   );

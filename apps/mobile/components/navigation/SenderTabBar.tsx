@@ -1,5 +1,6 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -7,10 +8,11 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { StickerScannerModal } from '@/components/scanner/StickerScannerModal';
 import { AppText } from '@/components/ui/AppText';
+import { api, unwrapResponse } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
 
-// Notifications intentionally excluded this release (TODO(push)).
 const VISIBLE_ROUTES = ['index', 'shipments', 'profile'] as const;
 
 type VisibleRoute = (typeof VISIBLE_ROUTES)[number];
@@ -21,22 +23,22 @@ const TAB_META: Record<VisibleRoute, { labelKey: string; icon: keyof typeof Ioni
   profile: { labelKey: 'navigation.myAccount', icon: 'person-outline' },
 };
 
-const FAB_SIZE = 58;
+const FAB_SIZE = 60;
 const FAB_LIFT = 14;
 const BAR_HEIGHT = 64;
-// Reserve horizontal room for the centered FAB so no tab sits under it.
 const FAB_SLOT_WIDTH = FAB_SIZE + 16;
 
 export function SenderTabBar({ state, navigation }: BottomTabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = !i18n.language.startsWith('en');
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const visibleRoutes = state.routes.filter((route) =>
     VISIBLE_ROUTES.includes(route.name as VisibleRoute),
   );
 
-  // Split the tabs into two balanced groups around the centered FAB slot.
   const splitAt = Math.ceil(visibleRoutes.length / 2);
   const leftRoutes = visibleRoutes.slice(0, splitAt);
   const rightRoutes = visibleRoutes.slice(splitAt);
@@ -80,46 +82,75 @@ export function SenderTabBar({ state, navigation }: BottomTabBarProps) {
     );
   };
 
-  const openCreateFlow = () => {
-    void Haptics.selectionAsync();
-    router.push('/(sender)/new');
-  };
+  async function handleQuickScan(code: string) {
+    try {
+      const res = await api.get(`/shipments/by-label/${encodeURIComponent(code)}`);
+      const found = unwrapResponse<{ id?: string; trackingCode?: string }>(res.data);
+      if (found?.id) {
+        router.push(`/(sender)/shipments/${found.id}`);
+        return;
+      }
+    } catch {
+      /* Not linked yet -> open Create Shipment pre-bound with this sticker */
+    }
+    router.push({ pathname: '/(sender)/new', params: { label: code } });
+  }
 
   return (
-    <View
-      style={[
-        styles.wrapper,
-        {
-          backgroundColor: theme.colors.surface,
-          borderTopColor: theme.colors.line,
-          paddingBottom: insets.bottom,
-          height: BAR_HEIGHT + insets.bottom,
-          shadowColor: theme.shadow.card.shadowColor,
-        },
-      ]}
-    >
-      <View style={styles.row}>
-        <View style={styles.group}>{leftRoutes.map(renderTab)}</View>
-        <View style={{ width: FAB_SLOT_WIDTH }} />
-        <View style={styles.group}>{rightRoutes.map(renderTab)}</View>
-      </View>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('sender.home.actionSend')}
-        onPress={openCreateFlow}
+    <>
+      <View
         style={[
-          styles.fab,
+          styles.wrapper,
           {
-            backgroundColor: theme.colors.primary,
-            bottom: insets.bottom + FAB_LIFT,
-            ...theme.shadow.button,
+            backgroundColor: theme.colors.surface,
+            borderTopColor: theme.colors.line,
+            paddingBottom: insets.bottom,
+            height: BAR_HEIGHT + insets.bottom,
+            shadowColor: theme.shadow.card.shadowColor,
           },
         ]}
       >
-        <Ionicons name="paper-plane" size={26} color={theme.colors.white} />
-      </Pressable>
-    </View>
+        <View style={styles.row}>
+          <View style={styles.group}>{leftRoutes.map(renderTab)}</View>
+          <View style={{ width: FAB_SLOT_WIDTH }} />
+          <View style={styles.group}>{rightRoutes.map(renderTab)}</View>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isAr ? 'مسح ستيكر QR سريع' : 'Quick Scan Sticker'}
+          onPress={() => {
+            void Haptics.selectionAsync();
+            setScannerOpen(true);
+          }}
+          onLongPress={() => {
+            void Haptics.selectionAsync();
+            router.push('/(sender)/new');
+          }}
+          style={[
+            styles.fab,
+            {
+              backgroundColor: theme.colors.primary,
+              bottom: insets.bottom + FAB_LIFT,
+              ...theme.shadow.button,
+            },
+          ]}
+        >
+          <Ionicons name="qr-code-outline" size={28} color={theme.colors.white} />
+        </Pressable>
+      </View>
+
+      <StickerScannerModal
+        visible={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScanned={(code) => {
+          void handleQuickScan(code).catch(() => {
+            Alert.alert(isAr ? 'خطأ' : 'Error', isAr ? 'تعذر قراءة الرمز' : 'Could not process code');
+          });
+        }}
+        title={isAr ? 'مسح ستيكر (بحث أو إنشاء طلب)' : 'Quick Scan (Lookup or Create)'}
+      />
+    </>
   );
 }
 

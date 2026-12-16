@@ -432,7 +432,7 @@ export function DashboardLayout() {
             </div>
           </header>
 
-          <main className="flex-1 p-4 md:p-8">
+          <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8">
             <div className="mb-4 hidden justify-end items-center gap-3 md:flex">
               <Button
                 size="sm"
@@ -451,6 +451,54 @@ export function DashboardLayout() {
           </main>
         </div>
       </div>
+
+      {/* Central Quick-Scan Bottom Bar for Sender & Admin on Mobile Web (Driver uses DriverMobileNav) */}
+      {!location.pathname.startsWith("/dashboard/driver") ? (
+        <nav className="fixed bottom-0 start-0 end-0 z-40 flex items-center border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md md:hidden">
+          <Link
+            to={isAdmin ? "/dashboard/admin" : "/dashboard/sender"}
+            className="flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-medium text-muted-foreground"
+          >
+            <LayoutDashboard className="h-5 w-5" />
+            <span className="truncate">{t("nav.senderDashboard", { defaultValue: "الرئيسية" })}</span>
+          </Link>
+          <Link
+            to={isAdmin ? "/dashboard/admin/orders" : "/dashboard/sender/create"}
+            className="flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-medium text-muted-foreground"
+          >
+            <PlusCircle className="h-5 w-5" />
+            <span className="truncate">{isAdmin ? "الطلبات" : t("nav.senderCreate", { defaultValue: "طلب جديد" })}</span>
+          </Link>
+
+          {/* Elevated Central Quick-Scan Button */}
+          <div className="relative flex flex-1 justify-center">
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              aria-label="مسح ستيكر QR فوري"
+              className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-card transition-transform active:scale-95"
+            >
+              <QrCode className="h-6 w-6" />
+            </button>
+          </div>
+
+          <Link
+            to={isAdmin ? "/dashboard/admin/drivers" : "/dashboard/sender/drivers"}
+            className="flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-medium text-muted-foreground"
+          >
+            <Truck className="h-5 w-5" />
+            <span className="truncate">السائقون</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-medium text-muted-foreground"
+          >
+            <Menu className="h-5 w-5" />
+            <span className="truncate">القائمة</span>
+          </button>
+        </nav>
+      ) : null}
 
       {/* QR Code Scanner Modal */}
       <OrderQRScannerModal

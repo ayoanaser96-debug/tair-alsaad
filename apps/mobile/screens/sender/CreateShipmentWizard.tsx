@@ -11,6 +11,7 @@ import {
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatIQD } from '@tayralsaad/utils';
+import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
@@ -50,9 +51,27 @@ export function CreateShipmentWizard() {
   const params = useLocalSearchParams<{ label?: string }>();
   const create = useCreateShipmentMutation();
 
-  // 1. Pre-printed sticker (Scan-to-Bind)
+  // 1. Pre-printed sticker (Scan-to-Bind with embedded inline camera box)
   const [labelCode, setLabelCode] = useState(() => String(params.label ?? '').trim().toUpperCase());
+  const [inlineCamOpen, setInlineCamOpen] = useState(() => !params.label);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [camPerm, requestCamPerm] = useCameraPermissions();
+
+  useEffect(() => {
+    if (inlineCamOpen && !camPerm?.granted && camPerm?.canAskAgain !== false) {
+      void requestCamPerm();
+    }
+  }, [inlineCamOpen, camPerm?.granted, camPerm?.canAskAgain, requestCamPerm]);
+
+  function onInlineScanned(result: BarcodeScanningResult) {
+    const raw = String(result.data ?? '').trim();
+    if (!raw) return;
+    let extracted = raw.toUpperCase();
+    const urlMatch = raw.match(/\/track\/([A-Za-z0-9-]+)(?:[/?#]|$)/i);
+    if (urlMatch?.[1]) extracted = urlMatch[1].toUpperCase();
+    setLabelCode(extracted);
+    setInlineCamOpen(false);
+  }
 
   // 2. Receiver phone & optional name
   const [receiverPhone, setReceiverPhone] = useState('');
@@ -186,7 +205,7 @@ export function CreateShipmentWizard() {
           }}
           keyboardShouldPersistTaps="handled"
         >
-          {/* 1. Scan-to-Bind Pre-Printed Sticker */}
+          {/* 1. Scan-to-Bind Pre-Printed Sticker (Embedded Live Camera Box + Manual Fallback) */}
           <Card style={{ gap: theme.spacing.sm, borderWidth: 1.5, borderColor: theme.colors.primary }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <AppText variant="bodyBold" color="primary">
@@ -194,7 +213,7 @@ export function CreateShipmentWizard() {
               </AppText>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setScannerOpen(true)}
+                onPress={() => setInlineCamOpen((v) => !v)}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -207,15 +226,57 @@ export function CreateShipmentWizard() {
               >
                 <Ionicons name="qr-code-outline" size={16} color="#FFFFFF" />
                 <AppText variant="caption" color="white">
-                  {isAr ? 'مسح بالكاميرا' : 'Scan'}
+                  {inlineCamOpen
+                    ? isAr
+                      ? 'إخفاء الكاميرا'
+                      : 'Hide Camera'
+                    : isAr
+                      ? 'فتح الكاميرا'
+                      : 'Open Camera'}
                 </AppText>
               </Pressable>
             </View>
+
+            {inlineCamOpen ? (
+              <View
+                style={{
+                  height: 190,
+                  borderRadius: 14,
+                  overflow: 'hidden',
+                  backgroundColor: '#0F172A',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {camPerm?.granted ? (
+                  <CameraView
+                    style={StyleSheet.absoluteFillObject}
+                    facing="back"
+                    barcodeScannerSettings={{
+                      barcodeTypes: ['qr', 'code128', 'code39', 'ean13', 'ean8'],
+                    }}
+                    onBarcodeScanned={onInlineScanned}
+                  />
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void requestCamPerm()}
+                    style={{ padding: 16, alignItems: 'center', gap: 8 }}
+                  >
+                    <Ionicons name="camera-outline" size={32} color="#94A3B8" />
+                    <AppText variant="caption" color="white" align="center">
+                      {isAr ? 'اضغط لتفعيل الكاميرا ومسح الستيكر مباشرةً' : 'Tap to enable camera & scan sticker'}
+                    </AppText>
+                  </Pressable>
+                )}
+              </View>
+            ) : null}
+
             <ThemeInput
               value={labelCode}
               onChangeText={(val) => setLabelCode(val.toUpperCase())}
               autoCapitalize="characters"
-              placeholder={isAr ? 'TSL-XXXX (امسح أو اكتب الرقم يدوياً)' : 'TSL-XXXX (scan or type manually)'}
+              placeholder={isAr ? 'TSL-XXXX (امسح بالكاميرا أو اكتب الرقم يدوياً)' : 'TSL-XXXX (scan or type manually)'}
             />
           </Card>
 
