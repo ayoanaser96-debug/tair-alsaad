@@ -10,6 +10,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { generalRateLimiter } from './middleware/rateLimit.js';
 import { rootLogger } from './middleware/requestLogger.js';
 import { httpLogging } from './middleware/requestLogger.js';
+import { buildAccountingRoutes } from './routes/accounting.js';
 import { buildApiRouter } from './routes/v1.routes.js';
 import { buildWhatsappWebhookRouter } from './routes/webhooks-whatsapp.routes.js';
 
@@ -73,6 +74,10 @@ export function createApp() {
   app.use(buildWhatsappWebhookRouter(rootLogger));
 
   app.use(env.API_PREFIX, generalRateLimiter, buildApiRouter());
+  // Also expose accounting & invoice routes under `/api` for direct contract compatibility.
+  if (env.API_PREFIX !== '/api') {
+    app.use('/api', generalRateLimiter, buildAccountingRoutes());
+  }
 
   app.use(errorHandler);
   return app;

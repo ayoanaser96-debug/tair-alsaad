@@ -1,4 +1,4 @@
-import { Inbox, MoreHorizontal, PackageOpen, Truck } from "lucide-react";
+import { FileText, Inbox, MoreHorizontal, PackageOpen, Printer, QrCode, Truck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -71,6 +71,24 @@ export function SenderDashboardPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedTrackingCodes, setSelectedTrackingCodes] = useState<string[]>([]);
+
+  function openInvoicePrint(codes: string[], template: "thermal_qr" | "branded_receipt") {
+    if (!codes.length) return;
+    const qs = new URLSearchParams({
+      ids: codes.join(","),
+      template,
+      mode: "filled",
+      ...(template === "thermal_qr" ? { showQr: "true" } : {}),
+    });
+    window.open(`/invoices/print?${qs.toString()}`, "_blank", "noopener,noreferrer");
+  }
+
+  function toggleRowSelection(code: string) {
+    setSelectedTrackingCodes((prev) =>
+      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code],
+    );
+  }
 
   const vsPrev = t("sender.dashboard.stats.vsPrevious");
 
@@ -213,8 +231,40 @@ export function SenderDashboardPage() {
         <TabsContent value={tab} className="space-y-4 outline-none">
           <Card className="border-border/80 shadow-md">
             <CardHeader>
-              <CardTitle className="text-base">{t("sender.dashboard.orders.title")}</CardTitle>
-              <CardDescription>{t("sender.dashboard.orders.subtitle")}</CardDescription>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="text-base">{t("sender.dashboard.orders.title")}</CardTitle>
+                  <CardDescription>{t("sender.dashboard.orders.subtitle")}</CardDescription>
+                </div>
+                {selectedTrackingCodes.length > 0 ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      محدد: {selectedTrackingCodes.length}
+                    </span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="sm" variant="outline" className="gap-1.5">
+                          <Printer className="h-4 w-4" />
+                          طباعة فاتورة ({selectedTrackingCodes.length})
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => openInvoicePrint(selectedTrackingCodes, "thermal_qr")}>
+                          <QrCode className="me-2 h-4 w-4" />
+                          ملصق حراري (QR)
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => openInvoicePrint(selectedTrackingCodes, "branded_receipt")}>
+                          <FileText className="me-2 h-4 w-4" />
+                          فاتورة رسمية ملونة
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button size="sm" variant="ghost" onClick={() => setSelectedTrackingCodes([])}>
+                      إلغاء التحديد
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
               <div className="flex flex-col gap-3 pt-2 lg:flex-row lg:flex-wrap lg:items-end">
                 <SearchInput
                   className="min-w-[200px] flex-1"
@@ -304,6 +354,27 @@ export function SenderDashboardPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead className="w-[38px]">
+                          <input
+                            type="checkbox"
+                            aria-label="تحديد الكل"
+                            className="h-4 w-4 accent-primary"
+                            checked={
+                              orders.length > 0 &&
+                              orders.every((o) => selectedTrackingCodes.includes(o.trackingCode))
+                            }
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedTrackingCodes((prev) => [
+                                  ...new Set([...prev, ...orders.map((o) => o.trackingCode)]),
+                                ]);
+                              } else {
+                                const pageCodes = new Set(orders.map((o) => o.trackingCode));
+                                setSelectedTrackingCodes((prev) => prev.filter((c) => !pageCodes.has(c)));
+                              }
+                            }}
+                          />
+                        </TableHead>
                         <TableHead>{t("sender.dashboard.orders.table.trackingId")}</TableHead>
                         <TableHead>{t("sender.dashboard.orders.table.recipient")}</TableHead>
                         <TableHead>{t("sender.dashboard.orders.table.destination")}</TableHead>
@@ -317,6 +388,15 @@ export function SenderDashboardPage() {
                     <TableBody>
                       {orders.map((o) => (
                         <TableRow key={o.id}>
+                          <TableCell>
+                            <input
+                              type="checkbox"
+                              aria-label={`تحديد ${o.trackingCode}`}
+                              className="h-4 w-4 accent-primary"
+                              checked={selectedTrackingCodes.includes(o.trackingCode)}
+                              onChange={() => toggleRowSelection(o.trackingCode)}
+                            />
+                          </TableCell>
                           <TableCell>
                             <button
                               type="button"
@@ -351,6 +431,16 @@ export function SenderDashboardPage() {
                                 <DropdownMenuItem onClick={() => openDetail(o.id)}>
                                   {t("sender.dashboard.orders.view")}
                                 </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => openInvoicePrint([o.trackingCode], "thermal_qr")}>
+                                  <QrCode className="me-2 h-4 w-4" />
+                                  طباعة فاتورة: ملصق حراري (QR)
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openInvoicePrint([o.trackingCode], "branded_receipt")}>
+                                  <FileText className="me-2 h-4 w-4" />
+                                  طباعة فاتورة: فاتورة رسمية ملونة
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
                                 {["PENDING", "ASSIGNED", "DRAFT"].includes(o.status) ? (
                                   <DropdownMenuItem className="text-destructive" onClick={() => void handleCancelOrder(o)}>
                                     {t("sender.dashboard.orders.cancel")}

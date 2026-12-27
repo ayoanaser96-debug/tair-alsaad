@@ -9,7 +9,9 @@ export function AdminShellBreadcrumbs() {
   const navKey = getAdminNavKeyFromPath(pathname);
   if (!navKey) return null;
 
-  const pageLabel = t(`admin.nav.${navKey}`);
+  const pageLabel = t(`admin.nav.${navKey}`, {
+    defaultValue: navKey === "accounting" ? "الحسابات والقيود" : navKey,
+  });
 
   return (
     <nav aria-label={t("admin.shell.breadcrumbAria")} className="mb-4">

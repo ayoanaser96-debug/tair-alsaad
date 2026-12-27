@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { OrderDTO } from "@/api";
-import { Download, Loader2, MoreHorizontal, Package, Truck } from "lucide-react";
+import { Download, FileText, Loader2, MoreHorizontal, Package, Printer, QrCode, Truck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -102,6 +102,26 @@ export function AdminOrdersPage() {
   const [assignDrivers, setAssignDrivers] = useState<AvailableDriver[]>([]);
   const [assignDriverId, setAssignDriverId] = useState("");
   const [assigning, setAssigning] = useState(false);
+  const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
+
+  function openInvoicePrint(codes: string[], template: "thermal_qr" | "branded_receipt") {
+    if (!codes.length) return;
+    const qs = new URLSearchParams({
+      ids: codes.join(","),
+      template,
+      mode: "filled",
+      ...(template === "thermal_qr" ? { showQr: "true" } : {}),
+    });
+    window.open(`/invoices/print?${qs.toString()}`, "_blank", "noopener,noreferrer");
+  }
+
+  function openBlankPadPrint() {
+    window.open("/invoices/print?template=branded_receipt&mode=blank&count=4", "_blank", "noopener,noreferrer");
+  }
+
+  function toggleOrderSelected(code: string) {
+    setSelectedCodes((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
+  }
 
   useEffect(() => {
     if (!assignTarget) return;
@@ -155,6 +175,34 @@ export function AdminOrdersPage() {
 
   const columns = useMemo<ColumnDef<OrderDTO>[]>(
     () => [
+      {
+        id: "select",
+        header: () => (
+          <input
+            type="checkbox"
+            aria-label="تحديد الكل"
+            className="h-4 w-4 accent-primary"
+            checked={filtered.length > 0 && filtered.every((o) => selectedCodes.includes(o.trackingCode))}
+            onChange={(e) => {
+              if (e.target.checked) {
+                setSelectedCodes(filtered.map((o) => o.trackingCode));
+              } else {
+                setSelectedCodes([]);
+              }
+            }}
+          />
+        ),
+        cell: ({ row }) => (
+          <input
+            type="checkbox"
+            aria-label={`تحديد ${row.original.trackingCode}`}
+            className="h-4 w-4 accent-primary"
+            checked={selectedCodes.includes(row.original.trackingCode)}
+            onChange={() => toggleOrderSelected(row.original.trackingCode)}
+          />
+        ),
+        enableHiding: false,
+      },
       {
         accessorKey: "id",
         header: t("admin.ordersPage.columns.id"),
@@ -228,6 +276,14 @@ export function AdminOrdersPage() {
               <DropdownMenuItem onClick={() => setSelected(row.original)}>
                 {t("admin.ordersPage.actions.viewDetails")}
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openInvoicePrint([row.original.trackingCode], "thermal_qr")}>
+                <QrCode className="me-1.5 h-3.5 w-3.5" />
+                طباعة فاتورة: ملصق حراري (QR)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openInvoicePrint([row.original.trackingCode], "branded_receipt")}>
+                <FileText className="me-1.5 h-3.5 w-3.5" />
+                طباعة فاتورة: فاتورة رسمية ملونة
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setAssignTarget(row.original)}>
                 <Truck className="me-1.5 h-3.5 w-3.5" />
                 {t("admin.ordersPage.actions.reassignDriver")}
@@ -257,7 +313,7 @@ export function AdminOrdersPage() {
         enableHiding: false,
       },
     ],
-    [t, i18n.language],
+    [t, i18n.language, filtered, selectedCodes],
   );
 
   return (
@@ -270,6 +326,30 @@ export function AdminOrdersPage() {
             <p className="text-sm text-muted-foreground">{t("admin.ordersPage.subtitle")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {selectedCodes.length > 0 ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="default" type="button" className="gap-2">
+                    <Printer className="h-4 w-4" />
+                    طباعة فاتورة ({selectedCodes.length})
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => openInvoicePrint(selectedCodes, "thermal_qr")}>
+                    <QrCode className="me-2 h-4 w-4" />
+                    ملصق حراري (QR)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => openInvoicePrint(selectedCodes, "branded_receipt")}>
+                    <FileText className="me-2 h-4 w-4" />
+                    فاتورة رسمية ملونة
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+            <Button variant="outline" type="button" className="gap-2" onClick={openBlankPadPrint}>
+              <FileText className="h-4 w-4" />
+              طباعة دفاتر فارغة
+            </Button>
             <Button variant="outline" type="button" onClick={() => void refresh()} disabled={loading}>
               {t("admin.ordersPage.refresh")}
             </Button>

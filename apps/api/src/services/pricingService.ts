@@ -40,7 +40,9 @@ export async function quoteShipment(input: {
     typeof input.customPrice === 'number' && Number.isFinite(input.customPrice) && input.customPrice >= 0;
 
   const total = hasCustomPrice ? Math.round(input.customPrice!) : fixedBaseFare;
-  const driverPayout = Math.floor(total * 0.8);
+  const deliveryFee = Math.min(fixedBaseFare, total);
+  const driverCommission = Math.round(deliveryFee * 0.7);
+  const driverPayout = driverCommission;
 
   return {
     pricing: {
@@ -50,7 +52,9 @@ export async function quoteShipment(input: {
       surge: 0,
       total,
       driverPayout,
-    },
+      deliveryFee,
+      driverCommission,
+    } as QuoteResponse['pricing'] & { deliveryFee: number; driverCommission: number },
     etaMinutes: etaMinutes(distanceKm),
   };
 }

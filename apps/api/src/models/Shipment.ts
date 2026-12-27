@@ -25,6 +25,8 @@ const pricingSchema = new Schema(
     surge: { type: Number, required: true }, // multiplier × 100, e.g. 120 => 1.2x
     total: { type: Number, required: true },
     driverPayout: { type: Number, required: true },
+    deliveryFee: { type: Number, default: 0 },
+    driverCommission: { type: Number, default: 0 },
   },
   { _id: false },
 );

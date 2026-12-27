@@ -12,6 +12,7 @@ import {
   pickDriverForShipment,
 } from '../services/dispatchService.js';
 import { ensureDriverProfile } from '../services/driverProfileService.js';
+import { postDeliveredShipmentLedger } from '../services/ledgerService.js';
 import { haversineKm } from '../services/geo.js';
 import { enrichShipmentDoc, enrichShipmentDocs, sanitizeShipmentForDriver } from '../services/shipmentPresenter.js';
 import { quoteShipment } from '../services/pricingService.js';
@@ -483,11 +484,17 @@ export const shipmentsDeliverController = asyncHandler(async (req: Request, res:
 
   const driverMongo = shipment.driverId ? await DriverModel.findById(shipment.driverId) : undefined;
   if (driverMongo) {
-    const payout = shipment.pricing.driverPayout;
+    const payout = shipment.pricing.driverCommission || shipment.pricing.driverPayout;
     await DriverModel.findByIdAndUpdate(driverMongo._id, {
       $inc: { 'earnings.available': payout, 'earnings.totalEarned': payout },
     }).exec();
   }
+
+  // Post immutable accounting ledger entries idempotently (Merchant COD + delivery fee, Driver COD + commission).
+  await postDeliveredShipmentLedger({
+    shipmentId: shipment.id,
+    actorUserId: req.auth?.userId ?? shipment.senderId.toString(),
+  });
 
   sendOk(res, sanitizeShipmentForDriver(shipment));
 });

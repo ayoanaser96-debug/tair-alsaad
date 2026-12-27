@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  BookOpenCheck,
   BookUser,
   CreditCard,
   DollarSign,
@@ -75,6 +76,10 @@ function SenderNavLinks({ onNavigate }: { onNavigate?: () => void }) {
         <Truck className="h-4 w-4 shrink-0" />
         {t("nav.senderDrivers", { defaultValue: "اختيار السائقين" })}
       </NavLink>
+      <NavLink to="/dashboard/sender/accounting" className={linkClass} onClick={onNavigate}>
+        <BookOpenCheck className="h-4 w-4 shrink-0" />
+        الحسابات
+      </NavLink>
       <NavLink to="/dashboard/sender/addresses" className={linkClass} onClick={onNavigate}>
         <BookUser className="h-4 w-4 shrink-0" />
         {t("nav.senderAddresses")}
@@ -131,6 +136,10 @@ function DriverNavLinks({ onNavigate }: { onNavigate?: () => void }) {
         <DollarSign className="h-4 w-4 shrink-0" />
         {t("nav.driverEarnings")}
       </Link>
+      <NavLink to="/dashboard/driver/accounting" className={({ isActive }) => item(isActive)} onClick={onNavigate}>
+        <BookOpenCheck className="h-4 w-4 shrink-0" />
+        الحسابات والذمة
+      </NavLink>
       <NavLink to="/dashboard/driver/vehicle" className={({ isActive }) => item(isActive)} onClick={onNavigate}>
         <Wallet className="h-4 w-4 shrink-0" />
         {t("nav.driverVehicle")}

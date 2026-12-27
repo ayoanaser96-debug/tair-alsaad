@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { buildAccountingRoutes } from './accounting.js';
 import { buildAdminRoutes } from './admin.js';
 import { buildAuthRoutes } from './auth.js';
 import { buildPublicCitiesRoutes } from './cities.js';
@@ -21,6 +22,7 @@ export function buildApiRouter(): Router {
   router.use(buildShipmentsRoutes());
   router.use(buildTrackRoutes());
   router.use(buildAdminRoutes());
+  router.use(buildAccountingRoutes());
 
   return router;
 }

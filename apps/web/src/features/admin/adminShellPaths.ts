@@ -6,6 +6,7 @@ const PATH_TO_NAV: Record<string, string> = {
   users: "users",
   drivers: "drivers",
   orders: "orders",
+  accounting: "accounting",
   payments: "payments",
   disputes: "disputes",
   reviews: "reviews",

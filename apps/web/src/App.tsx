@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 
 import { FEATURES } from "@/config/features";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
-import { RequireAdmin } from "@/components/RequireAdmin";
+import { RequireAdmin, RequireAdminChild } from "@/components/RequireAdmin";
 import { RequireAuth } from "@/components/RequireAuth";
 import { RequireDriver } from "@/components/RequireDriver";
 import { RequireSender } from "@/components/RequireSender";
@@ -30,6 +30,25 @@ const DevHealthPage = lazyNamed(() => import("@/pages/DevHealthPage"), "DevHealt
 
 const PublicTrackPage = lazy(() => import("@/pages/public/PublicTrackPage"));
 const TrackLandingPage = lazy(() => import("@/pages/public/TrackLandingPage"));
+const PublicRatePage = lazyNamed(() => import("@/pages/public/PublicRatePage"), "PublicRatePage");
+const InvoicePrintPage = lazyNamed(() => import("@/pages/invoices/InvoicePrintPage"), "InvoicePrintPage");
+const MerchantSignedShipmentPage = lazyNamed(
+  () => import("@/pages/invoices/MerchantSignedShipmentPage"),
+  "MerchantSignedShipmentPage",
+);
+
+const MerchantAccountingPage = lazyNamed(
+  () => import("@/pages/accounting/MerchantAccountingPage"),
+  "MerchantAccountingPage",
+);
+const DriverAccountingPage = lazyNamed(
+  () => import("@/pages/accounting/DriverAccountingPage"),
+  "DriverAccountingPage",
+);
+const AdminAccountingPage = lazyNamed(
+  () => import("@/pages/accounting/AdminAccountingPage"),
+  "AdminAccountingPage",
+);
 
 const AdminAnalyticsPage = lazyNamed(() => import("@/features/admin/pages"), "AdminAnalyticsPage");
 const AdminAuditPage = lazyNamed(() => import("@/features/admin/pages"), "AdminAuditPage");
@@ -82,6 +101,74 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/track" element={<TrackLandingPage />} />
           <Route path="/track/:trackingCode" element={<PublicTrackPage />} />
+          <Route path="/rate/:token" element={<PublicRatePage />} />
+          <Route
+            path="/invoices/print"
+            element={
+              <RequireAuth>
+                <InvoicePrintPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/s/merchant/:token"
+            element={
+              <RequireAuth>
+                <MerchantSignedShipmentPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/merchant"
+            element={
+              <RequireAuth>
+                <DashboardLayout />
+              </RequireAuth>
+            }
+          >
+            <Route
+              path="accounting"
+              element={
+                <RequireSender>
+                  <MerchantAccountingPage />
+                </RequireSender>
+              }
+            />
+          </Route>
+          <Route
+            path="/driver"
+            element={
+              <RequireAuth>
+                <DashboardLayout />
+              </RequireAuth>
+            }
+          >
+            <Route
+              path="accounting"
+              element={
+                <RequireDriver>
+                  <DriverAccountingPage />
+                </RequireDriver>
+              }
+            />
+          </Route>
+          <Route
+            path="/admin"
+            element={
+              <RequireAuth>
+                <DashboardLayout />
+              </RequireAuth>
+            }
+          >
+            <Route
+              path="accounting"
+              element={
+                <RequireAdminChild>
+                  <AdminAccountingPage />
+                </RequireAdminChild>
+              }
+            />
+          </Route>
           <Route
             path="/dashboard"
             element={
@@ -102,6 +189,7 @@ export default function App() {
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="drivers" element={<AdminDriversPage />} />
               <Route path="orders" element={<AdminOrdersPage />} />
+              <Route path="accounting" element={<AdminAccountingPage />} />
               {FEATURES.adminFinance ? <Route path="payments" element={<AdminPaymentsPage />} /> : null}
               <Route path="disputes" element={<AdminDisputesPage />} />
               <Route path="reviews" element={<AdminReviewsPage />} />
@@ -124,6 +212,7 @@ export default function App() {
               }
             >
               <Route index element={<DriverDashboardPage />} />
+              <Route path="accounting" element={<DriverAccountingPage />} />
               <Route path="vehicle" element={<DriverVehiclePage />} />
               <Route path="ratings" element={<DriverRatingsPage />} />
               <Route path="support" element={<DriverSupportPage />} />
@@ -142,6 +231,7 @@ export default function App() {
               <Route path="create" element={<SenderCreateOrderPage />} />
               <Route path="labels" element={<SenderLabelsPage />} />
               <Route path="drivers" element={<SenderDriversPage />} />
+              <Route path="accounting" element={<MerchantAccountingPage />} />
               <Route path="addresses" element={<SenderAddressesPage />} />
               {FEATURES.paymentMethods ? <Route path="payments" element={<SenderPaymentsPage />} /> : null}
               <Route path="support" element={<SenderSupportPage />} />

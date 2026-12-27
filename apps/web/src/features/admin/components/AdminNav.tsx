@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   BarChart3,
+  BookOpenCheck,
   CreditCard,
   Gift,
   LayoutDashboard,
@@ -47,6 +48,10 @@ export function AdminNavLinks({ onNavigate }: { onNavigate?: () => void }) {
       <NavLink to="/dashboard/admin/orders" className={linkClass} onClick={onNavigate}>
         <Package className="h-4 w-4 shrink-0" />
         {t("admin.nav.orders")}
+      </NavLink>
+      <NavLink to="/dashboard/admin/accounting" className={linkClass} onClick={onNavigate}>
+        <BookOpenCheck className="h-4 w-4 shrink-0" />
+        {t("admin.nav.accounting", { defaultValue: "الحسابات والقيود" })}
       </NavLink>
       {FEATURES.adminFinance ? (
         <NavLink to="/dashboard/admin/payments" className={linkClass} onClick={onNavigate}>

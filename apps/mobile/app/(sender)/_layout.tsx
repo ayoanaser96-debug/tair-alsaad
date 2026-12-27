@@ -27,6 +27,7 @@ export default function SenderRootLayout() {
       <Stack.Screen name="new" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="shipments/[id]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="saved-addresses" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="accounting" options={{ animation: 'slide_from_right' }} />
     </Stack>
   );
 }
